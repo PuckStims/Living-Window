@@ -1,0 +1,57 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0e131f;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #f4efe8;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Custom translucent slider styling for Time Peek */
+input[type='range'].windowpane-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].windowpane-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f6c978;
+  border: 2px solid rgba(22, 20, 28, 0.9);
+  box-shadow: 0 0 8px rgba(246, 201, 120, 0.6);
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].windowpane-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type='range'].windowpane-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f6c978;
+  border: 2px solid rgba(22, 20, 28, 0.9);
+  box-shadow: 0 0 8px rgba(246, 201, 120, 0.6);
+}
