@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -7,83 +7,117 @@ interface WeatherParticlesProps {
   isSnowing: boolean;
 }
 
-interface DropSeed {
-  x: number;
-  y: number;
-  z: number;
-  speed: number;
-  drift: number;
+const PARTICLE_COUNT = 140;
+const sharedDummy = new THREE.Object3D();
+
+interface DropTable {
+  x: Float32Array;
+  y: Float32Array;
+  z: Float32Array;
+  speed: Float32Array;
+  drift: Float32Array;
 }
 
-function generateExteriorDrops(count: number): DropSeed[] {
-  const seeds: DropSeed[] = [];
+function createExteriorDrops(count: number): DropTable {
+  const x = new Float32Array(count);
+  const y = new Float32Array(count);
+  const z = new Float32Array(count);
+  const speed = new Float32Array(count);
+  const drift = new Float32Array(count);
+
+  let seed = 918273;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
   for (let i = 0; i < count; i++) {
-    // Place drops exclusively outside the 7x7 interior walls (z < -3.8 or x < -3.8 or far outer sky)
-    let x = (Math.random() - 0.5) * 18;
-    let z = -4.0 - Math.random() * 10;
-    if (i % 3 === 0) {
-      x = -4.2 - Math.random() * 7;
-      z = (Math.random() - 0.5) * 14;
+    // Distribute around outdoor grounds, sea terrace / porch, and back exterior
+    let px = -9 + rand() * 20;
+    let pz = -11.5 + rand() * 17.5;
+
+    // Push drops out of the roofed indoor zone (x in [-5.8, 2.3], z in [-3.7, 3.4])
+    if (px >= -5.8 && px <= 2.3 && pz >= -3.7 && pz <= 3.4) {
+      if (i % 3 === 0) {
+        px = 2.4 + rand() * 7.0; // over outdoor terrace/porch & cliffside
+      } else if (i % 3 === 1) {
+        pz = -4.0 - rand() * 7.5; // behind back wall
+      } else {
+        px = -6.0 - rand() * 3.5; // left exterior
+      }
     }
-    seeds.push({
-      x,
-      y: Math.random() * 11,
-      z,
-      speed: 0.7 + Math.random() * 0.6,
-      drift: Math.random() * Math.PI * 2,
-    });
+
+    x[i] = px;
+    y[i] = rand() * 11;
+    z[i] = pz;
+    speed[i] = 0.7 + rand() * 0.6;
+    drift[i] = rand() * Math.PI * 2;
   }
-  return seeds;
+
+  return { x, y, z, speed, drift };
 }
 
 export const WeatherParticles: React.FC<WeatherParticlesProps> = ({
   isRaining,
   isSnowing,
 }) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const seeds = useMemo(() => generateExteriorDrops(95), []);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dropsRef = useRef<DropTable | null>(null);
+  if (dropsRef.current === null) {
+    dropsRef.current = createExteriorDrops(PARTICLE_COUNT);
+  }
 
   useFrame(({ clock }, delta) => {
-    if (!groupRef.current || (!isRaining && !isSnowing)) return;
-    const dt = Math.min(delta, 0.08);
+    const mesh = meshRef.current;
+    const drops = dropsRef.current;
+    if (!mesh || !drops || (!isRaining && !isSnowing)) return;
+
+    const dt = Math.min(delta, 0.1);
     const t = clock.getElapsedTime();
 
-    groupRef.current.children.forEach((child, idx) => {
-      const s = seeds[idx];
-      if (!s) return;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      let py = drops.y[i];
+      let px = drops.x[i];
+
       if (isRaining) {
-        child.position.y -= dt * 11.5 * s.speed;
-        if (child.position.y < -1.5) {
-          child.position.y = 9.5;
-        }
-      } else if (isSnowing) {
-        child.position.y -= dt * 1.45 * s.speed;
-        child.position.x = s.x + Math.sin(t * 1.2 + s.drift) * 0.35;
-        if (child.position.y < -1.2) {
-          child.position.y = 9.5;
-        }
+        py -= dt * 11.5 * drops.speed[i];
+        if (py < -1.5) py = 9.5;
+      } else {
+        py -= dt * 1.45 * drops.speed[i];
+        px += Math.sin(t * 1.2 + drops.drift[i]) * 0.35;
+        if (py < -1.2) py = 9.5;
       }
-    });
+
+      drops.y[i] = py;
+      sharedDummy.position.set(px, py, drops.z[i]);
+      sharedDummy.rotation.set(0, 0, 0);
+      sharedDummy.scale.setScalar(1);
+      sharedDummy.updateMatrix();
+      mesh.setMatrixAt(i, sharedDummy.matrix);
+    }
+
+    mesh.instanceMatrix.needsUpdate = true;
   });
 
   if (!isRaining && !isSnowing) return null;
 
   return (
-    <group ref={groupRef}>
-      {seeds.map((s, idx) => (
-        <mesh key={idx} position={[s.x, s.y, s.z]}>
-          {isRaining ? (
-            <cylinderGeometry args={[0.01, 0.01, 0.36, 4]} />
-          ) : (
-            <dodecahedronGeometry args={[0.055, 0]} />
-          )}
-          <meshBasicMaterial
-            color={isRaining ? '#b7d4f2' : '#f2f7ff'}
-            transparent
-            opacity={isRaining ? 0.42 : 0.72}
-          />
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh
+      key={isRaining ? 'rain' : 'snow'}
+      ref={meshRef}
+      args={[undefined, undefined, PARTICLE_COUNT]}
+      frustumCulled={false}
+    >
+      {isRaining ? (
+        <cylinderGeometry args={[0.01, 0.01, 0.36, 4]} />
+      ) : (
+        <dodecahedronGeometry args={[0.055, 0]} />
+      )}
+      <meshBasicMaterial
+        color={isRaining ? '#b7d4f2' : '#f2f7ff'}
+        transparent
+        opacity={isRaining ? 0.42 : 0.72}
+      />
+    </instancedMesh>
   );
 };

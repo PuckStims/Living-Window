@@ -1,28 +1,30 @@
 # Windowpane (Living Window)
 
-A cozy, real-time 3D cutaway diorama web app built with **Vite**, **React**, **TypeScript**, **Three.js** (`@react-three/fiber` & `@react-three/drei`), **Zustand**, and **SunCalc**.
+A cozy, real-time 3D multi-room cutaway diorama web app built with **Vite**, **React**, **TypeScript**, **Three.js** (`@react-three/fiber` & `@react-three/drei`), **Zustand**, and **SunCalc**.
 
 ## Features
 
-- **Real-Time Location-Anchored Lighting (`suncalc`)**: Computes live sun azimuth, altitude, directional shadows (`PCFSoftShadowMap`), sky gradients, and golden-hour color temperature for each skin's latitude, longitude, and IANA timezone. Automatically switches indoor lamps and candles on when sun altitude drops below 6°.
-- **Live Open-Meteo Weather**: Fetches current temperature (°F), cloud cover, and weather conditions (no API key required, cached every 30 minutes with graceful fallback) and toggles subtle exterior rain or snow particles.
-- **Autonomous Cozy Daily Routine**: A low-poly resident lives an everyday routine anchored to the active home's local clock (`SLEEP`, `STRETCH`, `BREW_DRINK`, `COOK`, `EAT`, `READ`, `WINDOW_GAZE`, `WATCH_TV`).
-- **Media Catalog & Persistence**:
-  - **TV Shows**: Animated comedies with real-time episode countdowns and automatic show rotation on the couch.
-  - **Books**: Fantasy & paranormal reading list with `localStorage`-persisted bookmarks and real-time reading progress.
-- **Swappable Room Skins**:
-  - **Ionian Cliff Villa** (*Corfu, Greece*): Whitewashed stucco, terracotta tile floor, arched terrace overlooking the Ionian Sea, bougainvillea, olive trees, and warm evening sconces.
-  - **Crossroads Timber Cabin** (*Olympic Peninsula, WA*): Grounded stone-and-timber cabin surrounded by evergreen pines, flickering woodstove hearth, hanging dried herbs, brass keys, black pillar candles, triple-moon emblem, and apothecary jars.
-- **Minimal Translucent HUD**: Switch skins, view live local time & weather, scrub 24 hours with **Time Peek** (**Return to Live**), or **Nudge Activity** on demand.
+- **Real-Time Location-Anchored Lighting (`suncalc`)**: Computes live sun azimuth, altitude, directional shadows (`PCFSoftShadowMap`), sky gradients, dynamic horizon fog, and golden-hour color temperature for each skin's coordinates and IANA timezone. Automatically toggles indoor sconces, candles, and lanterns when sun altitude drops below 6°.
+- **Live Open-Meteo Weather**: Fetches current temperature (°F), cloud cover, and weather conditions (no API key required, cached every 30 minutes with graceful fallback) and drives instanced exterior rain/snow particles.
+- **Multi-Agent Autonomous Life (`Elliot` & `Sophia`)**:
+  - **Elliot**: Articulated resident with bent-knee seated poses, reclined sleep breathing, held paperback book, simmering pan, and carried steaming mug, driven by a deterministic utility-and-rules brain (`periodic`, `criteria`, `rules`, `hysteresis`, `Mulberry32` PRNG) with `SimSnapshot` v3 persistence and 24-hour offline catch-up.
+  - **Sophia**: Autonomous black cat companion running on the same decision primitives—supervising kitchen prep, basking in outdoor sunbeams in fair weather, retreating indoors in rain/cold/night, curling into naps, and following Elliot room-to-room.
+- **Distinct 3-Zone Multi-Room Homes & Grounded Exteriors**:
+  - **Ionian Cliff Villa** (*Corfu, Greece*): `Bedroom Alcove`, `Living & Kitchen`, and outdoor `Sea Terrace` with a bougainvillea pergola, seated on a sculpted limestone headland with Italian cypresses, olive trees, shoreline boulders, drifting sailboats, and animated Ionian Sea.
+  - **Crossroads Timber Cabin** (*Olympic Peninsula, WA*): `Kitchen & Alcove`, `Hearth Hall` (woodstove fire, hanging dried herbs, brass keys, black pillar candles, triple-moon emblem, apothecary jars), and outdoor `Woodland Porch`, grounded in a mossy clearing with evergreen pines, a carved crossroads lantern path, a woodland stream, and distant Olympic ridges.
+- **Procedural Web Audio & Second-Monitor Eco Mode**: Muted-by-default Web Audio ambient beds (surf & crickets for Corfu; pine wind & hearth embers for the Cabin; rain patter and kitchen warmth), plus ~30 FPS Eco Mode, 3-way **Follow** camera (`Off` → `Elliot` → `Sophia`), **Mind** provenance drawer, and **Time Peek** lighting preview.
 
 ## Architecture
 
 ```text
 src/
-├── engine/        # Simulation core (simStore, scheduler, suncalc & Open-Meteo environment)
-├── data/          # TV shows, books, and mediaManager (rotation + localStorage bookmark)
-├── skins/         # Swappable HomeSkin contract + corfuVilla & hekateCabin skins
-└── components/    # Resident, SkyAndLighting, WeatherParticles, DioramaScene, Hud
+├── audio/           # Procedural zero-asset Web Audio ambient soundscapes
+├── components/      # Resident (Elliot), PetCat (Sophia), DioramaScene, SkyAndLighting, WeatherParticles, Hud
+│   ├── environment/ # AnimatedWater, ProceduralTerrain, InstancedFoliage
+│   └── fx/          # FlickeringFlame, RisingSteam, TvScreenGlow
+├── data/            # TV shows, page-counted books, deterministic mediaManager
+├── engine/          # Simulation core, primitives, behavior brains, world layout & noise, persistence, tests
+└── skins/           # Swappable HomeSkin contract + corfuVilla & hekateCabin 3-zone homes
 ```
 
 ## Running Locally
@@ -32,9 +34,10 @@ npm install
 npm run dev
 ```
 
-Build & lint:
+Tests, lint & build:
 
 ```bash
-npm run build
+npm test
 npm run lint
+npm run build
 ```

@@ -1,12 +1,12 @@
 [
-  { "title": "Witches Abroad", "author": "Terry Pratchett" },
-  { "title": "Thief of Time", "author": "Terry Pratchett" },
-  { "title": "Going Postal", "author": "Terry Pratchett" },
-  { "title": "Magic in the Wind", "author": "Christine Feehan" },
-  { "title": "Water Bound", "author": "Christine Feehan" },
-  { "title": "Safe Harbor", "author": "Christine Feehan" },
-  { "title": "Stars of Fortune", "author": "Nora Roberts" },
-  { "title": "Dark Witch", "author": "Nora Roberts" },
-  { "title": "Key of Light", "author": "Nora Roberts" },
-  { "title": "Acheron", "author": "Sherilyn Kenyon" }
+  { "title": "Witches Abroad", "author": "Terry Pratchett", "pages": 352 },
+  { "title": "Thief of Time", "author": "Terry Pratchett", "pages": 384 },
+  { "title": "Going Postal", "author": "Terry Pratchett", "pages": 416 },
+  { "title": "Magic in the Wind", "author": "Christine Feehan", "pages": 384 },
+  { "title": "Water Bound", "author": "Christine Feehan", "pages": 432 },
+  { "title": "Safe Harbor", "author": "Christine Feehan", "pages": 400 },
+  { "title": "Stars of Fortune", "author": "Nora Roberts", "pages": 352 },
+  { "title": "Dark Witch", "author": "Nora Roberts", "pages": 368 },
+  { "title": "Key of Light", "author": "Nora Roberts", "pages": 352 },
+  { "title": "Acheron", "author": "Sherilyn Kenyon", "pages": 736 }
 ]

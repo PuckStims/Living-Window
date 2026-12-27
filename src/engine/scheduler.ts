@@ -1,35 +1,11 @@
-import { getLocalHourFloat } from './environment';
-import { useSimStore } from './simStore';
-import type { GeoCoordinates, ResidentState, SlotName } from './types';
-
-interface ScheduleBlock {
-  startHour: number;
-  endHour: number;
-  state: ResidentState;
-  slot: SlotName;
-}
-
-const DAILY_ROUTINE: ScheduleBlock[] = [
-  { startHour: 0, endHour: 7.0, state: 'SLEEP', slot: 'bed' },
-  { startHour: 7.0, endHour: 7.25, state: 'STRETCH', slot: 'window' },
-  { startHour: 7.25, endHour: 7.55, state: 'BREW_DRINK', slot: 'counter' },
-  { startHour: 7.55, endHour: 8.35, state: 'COOK', slot: 'stove' },
-  { startHour: 8.35, endHour: 9.15, state: 'EAT', slot: 'table' },
-  { startHour: 9.15, endHour: 10.75, state: 'READ', slot: 'armchair' },
-  { startHour: 10.75, endHour: 11.35, state: 'WINDOW_GAZE', slot: 'window' },
-  { startHour: 11.35, endHour: 12.15, state: 'BREW_DRINK', slot: 'counter' },
-  { startHour: 12.15, endHour: 12.9, state: 'COOK', slot: 'stove' },
-  { startHour: 12.9, endHour: 13.5, state: 'EAT', slot: 'table' },
-  { startHour: 13.5, endHour: 15.5, state: 'READ', slot: 'armchair' },
-  { startHour: 15.5, endHour: 15.9, state: 'STRETCH', slot: 'window' },
-  { startHour: 15.9, endHour: 16.45, state: 'BREW_DRINK', slot: 'counter' },
-  { startHour: 16.45, endHour: 17.75, state: 'WINDOW_GAZE', slot: 'window' },
-  { startHour: 17.75, endHour: 18.5, state: 'COOK', slot: 'stove' },
-  { startHour: 18.5, endHour: 19.25, state: 'EAT', slot: 'table' },
-  { startHour: 19.25, endHour: 22.0, state: 'WATCH_TV', slot: 'couch' },
-  { startHour: 22.0, endHour: 23.0, state: 'READ', slot: 'armchair' },
-  { startHour: 23.0, endHour: 24.0, state: 'SLEEP', slot: 'bed' },
-];
+import type { RngSource } from './core/rng';
+import type {
+  PetState,
+  ReadingSession,
+  ResidentState,
+  SlotName,
+  TvSession,
+} from './types';
 
 export const STATE_SLOT_MAP: Record<ResidentState, SlotName> = {
   SLEEP: 'bed',
@@ -42,7 +18,7 @@ export const STATE_SLOT_MAP: Record<ResidentState, SlotName> = {
   WINDOW_GAZE: 'window',
 };
 
-const NUDGE_CYCLE: ResidentState[] = [
+export const NUDGE_CYCLE: readonly ResidentState[] = [
   'READ',
   'WATCH_TV',
   'COOK',
@@ -56,80 +32,40 @@ const NUDGE_CYCLE: ResidentState[] = [
 export function pickFlavorLine(
   flavorMap: Record<ResidentState, string[]>,
   state: ResidentState,
+  rng?: RngSource,
+  outdoorFlavorMap?: Partial<Record<ResidentState, string[]>>,
+  isOutdoor = false,
 ): string {
-  const lines = flavorMap[state];
+  const outdoorPool = isOutdoor ? outdoorFlavorMap?.[state] : undefined;
+  const lines =
+    outdoorPool && outdoorPool.length > 0 ? outdoorPool : flavorMap[state];
   if (!lines || lines.length === 0) return state.toLowerCase();
-  return lines[Math.floor(Math.random() * lines.length)];
+  if (rng) return rng.pick(lines);
+  return lines[0];
 }
 
-export function getScheduledActivity(localHourFloat: number): {
-  state: ResidentState;
-  slot: SlotName;
-} {
-  const h = ((localHourFloat % 24) + 24) % 24;
-  for (const block of DAILY_ROUTINE) {
-    if (h >= block.startHour && h < block.endHour) {
-      return { state: block.state, slot: block.slot };
-    }
-  }
-  return { state: 'SLEEP', slot: 'bed' };
-}
-
-export function syncRoutineToSkin(
-  geo: GeoCoordinates,
-  flavorMap: Record<ResidentState, string[]>,
-  now: Date = new Date(),
-): void {
-  const store = useSimStore.getState();
-
-  // Respect an active manual nudge until it expires
-  if (store.nudgeLockUntilMs > Date.now()) {
-    return;
-  }
-
-  const localHour =
-    store.timeMode === 'LIVE'
-      ? getLocalHourFloat(now, geo.timezone)
-      : store.scrubHour;
-
-  const target = getScheduledActivity(localHour);
-  if (store.residentState !== target.state || store.targetSlot !== target.slot) {
-    store.transitionActivity(
-      target.state,
-      target.slot,
-      pickFlavorLine(flavorMap, target.state),
-    );
-  }
-}
-
-export function nudgeNextActivity(
-  flavorMap: Record<ResidentState, string[]>,
-): ResidentState {
-  const store = useSimStore.getState();
-  const currentIdx = NUDGE_CYCLE.indexOf(store.residentState);
-  const nextState = NUDGE_CYCLE[(currentIdx + 1) % NUDGE_CYCLE.length];
-  const nextSlot = STATE_SLOT_MAP[nextState];
-  // Hold the nudged activity for 2 real minutes before autonomous routine resumes
-  store.transitionActivity(
-    nextState,
-    nextSlot,
-    pickFlavorLine(flavorMap, nextState),
-    2 * 60 * 1000,
-  );
-  return nextState;
-}
-
-export function formatResidentStatus(): {
+export function formatResidentStatus(params: {
+  residentName?: string;
+  residentState: ResidentState;
+  flavorText: string;
+  tvSession: TvSession | null;
+  readingSession: ReadingSession | null;
+}): {
   headline: string;
   subline: string;
 } {
-  const { residentState, tvSession, readingSession, flavorText } =
-    useSimStore.getState();
+  const {
+    residentName = 'Elliot',
+    residentState,
+    tvSession,
+    readingSession,
+    flavorText,
+  } = params;
 
   if (residentState === 'READ' && readingSession) {
     const pct = Math.round(readingSession.progressPct);
     return {
-      headline: `Reading ${readingSession.title} · ${pct}%`,
+      headline: `${residentName} · Reading ${readingSession.title} · p. ${readingSession.currentPage}/${readingSession.totalPages} (${pct}%)`,
       subline: `${readingSession.author} · ${flavorText}`,
     };
   }
@@ -137,7 +73,7 @@ export function formatResidentStatus(): {
   if (residentState === 'WATCH_TV' && tvSession) {
     const minsLeft = Math.max(1, Math.ceil(tvSession.minutesRemaining));
     return {
-      headline: `Watching ${tvSession.title} · ${minsLeft}m left`,
+      headline: `${residentName} · Watching ${tvSession.title} · ${minsLeft}m left`,
       subline: flavorText,
     };
   }
@@ -154,7 +90,7 @@ export function formatResidentStatus(): {
   };
 
   return {
-    headline: flavorText || fallbackVerb[residentState],
+    headline: `${residentName} · ${flavorText || fallbackVerb[residentState]}`,
     subline:
       residentState === 'SLEEP'
         ? 'Resting through the quiet hours'
@@ -163,9 +99,32 @@ export function formatResidentStatus(): {
           : residentState === 'BREW_DRINK'
             ? 'Steam curling from a ceramic mug'
             : residentState === 'EAT'
-              ? 'Taking a unhurried meal at the table'
+              ? 'Taking an unhurried meal at the table'
               : residentState === 'STRETCH'
                 ? 'Loosening shoulders & breathing deep'
                 : 'Taking in the view outside',
   };
+}
+
+export function formatPetStatus(params: {
+  petName?: string;
+  petState: PetState;
+  flavorText: string;
+  roomName?: string;
+}): string {
+  const { petName = 'Sophia', petState, flavorText, roomName } = params;
+  if (flavorText) {
+    return roomName ? `${petName} · ${flavorText} (${roomName})` : `${petName} · ${flavorText}`;
+  }
+  const fallback: Record<PetState, string> = {
+    NAP_HEARTH: 'Curled up by the warm hearth',
+    NAP_SUNBEAM: 'Basking in a quiet sunbeam',
+    KITCHEN_SUPERVISE: 'Supervising kitchen prep',
+    FOLLOW_RESIDENT: 'Keeping Elliot company',
+    WINDOW_WATCH: 'Watching birds outside',
+    GROOM_STRETCH: 'Stretching & grooming paws',
+  };
+  return roomName
+    ? `${petName} · ${fallback[petState]} (${roomName})`
+    : `${petName} · ${fallback[petState]}`;
 }

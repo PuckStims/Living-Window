@@ -5,11 +5,19 @@ import type {
   SlotName,
   WeatherData,
 } from '../engine/types';
+import type {
+  SlotTransform,
+  WorldLayout,
+} from '../engine/world/layout';
 
-export interface SlotTransform {
-  position: [number, number, number];
-  rotationY: number;
-}
+export type {
+  AffordanceTag,
+  AnchorNode,
+  RoomDef,
+  SlotTransform,
+  WaypointNode,
+  WorldLayout,
+} from '../engine/world/layout';
 
 export interface SkinPalette {
   primary: string;
@@ -27,6 +35,7 @@ export interface SkinSceneProps {
   nightFactor: number;
   weather: WeatherData;
   residentState: ResidentState;
+  ecoMode?: boolean;
 }
 
 export interface HomeSkin {
@@ -34,8 +43,10 @@ export interface HomeSkin {
   name: string;
   locationLabel: string;
   geo: GeoCoordinates;
+  worldLayout: WorldLayout;
   slots: Record<SlotName, SlotTransform>;
   flavor: Record<ResidentState, string[]>;
+  outdoorFlavor?: Partial<Record<ResidentState, string[]>>;
   palette: SkinPalette;
   SceneComponent: React.FC<SkinSceneProps>;
 }

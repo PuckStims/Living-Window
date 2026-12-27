@@ -8,6 +8,16 @@ export type ResidentState =
   | 'STRETCH'
   | 'WINDOW_GAZE';
 
+export type PetState =
+  | 'NAP_HEARTH'
+  | 'NAP_SUNBEAM'
+  | 'KITCHEN_SUPERVISE'
+  | 'FOLLOW_RESIDENT'
+  | 'WINDOW_WATCH'
+  | 'GROOM_STRETCH';
+
+export type FollowTarget = 'none' | 'resident' | 'pet';
+
 export type SlotName =
   | 'bed'
   | 'stove'
@@ -26,6 +36,13 @@ export interface SoftNeeds {
   leisure: number;
 }
 
+export interface PetNeeds {
+  energy: number;
+  hunger: number;
+  curiosity: number;
+  coziness: number;
+}
+
 export interface TvSession {
   title: string;
   episodeMinutes: number;
@@ -35,6 +52,8 @@ export interface TvSession {
 export interface ReadingSession {
   title: string;
   author: string;
+  currentPage: number;
+  totalPages: number;
   progressPct: number;
   sessionTargetMinutes: number;
   sessionElapsedMinutes: number;

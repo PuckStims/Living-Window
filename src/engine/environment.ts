@@ -206,9 +206,9 @@ export function computeSunEnvironment(
       : lerpColor('#ffd599', '#fff6e4', smoothstep(10, 25, altitudeDeg));
 
   const sunIntensity =
-    smoothstep(-3, 12, altitudeDeg) * 1.95 * cloudDampen;
+    smoothstep(-1, 12, altitudeDeg) * 1.95 * cloudDampen;
 
-  const moonIntensity = nightFactor * 0.42;
+  const moonIntensity = (1 - smoothstep(-8, -1, altitudeDeg)) * 0.44;
 
   const ambientColor = lerpColor(
     '#2a3659',
